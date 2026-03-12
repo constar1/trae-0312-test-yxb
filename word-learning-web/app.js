@@ -1,4 +1,3 @@
-// 单词数据库
 const words = [
     { english: 'apple', chinese: '苹果' },
     { english: 'banana', chinese: '香蕉' },
@@ -9,117 +8,185 @@ const words = [
     { english: 'school', chinese: '学校' },
     { english: 'teacher', chinese: '老师' },
     { english: 'student', chinese: '学生' },
-    { english: 'food', chinese: '食物' }
+    { english: 'food', chinese: '食物' },
+    { english: 'dog', chinese: '狗' },
+    { english: 'cat', chinese: '猫' },
+    { english: 'bird', chinese: '鸟' },
+    { english: 'fish', chinese: '鱼' },
+    { english: 'tree', chinese: '树' },
+    { english: 'flower', chinese: '花' },
+    { english: 'sun', chinese: '太阳' },
+    { english: 'moon', chinese: '月亮' },
+    { english: 'star', chinese: '星星' },
+    { english: 'rain', chinese: '雨' }
 ];
 
-// 游戏状态
 let currentWordIndex = 0;
 let correctCount = 0;
 let totalAttempts = 0;
 let learnedCount = 0;
+let streak = 0;
+let maxStreak = 0;
+let shuffledWords = [];
+let correctOptionIndex = 0;
+let isAnswered = false;
 
-// 获取页面元素
 const currentWordElement = document.getElementById('current-word');
-const answerInput = document.getElementById('answer-input');
-const submitBtn = document.getElementById('submit-btn');
+const optionsContainer = document.getElementById('options-container');
+const optionBtns = document.querySelectorAll('.option-btn');
 const feedbackElement = document.getElementById('feedback');
-const videoContainer = document.getElementById('video-container');
+const resultContainer = document.getElementById('result-container');
+const correctResult = document.getElementById('correct-result');
+const wrongResult = document.getElementById('wrong-result');
 const rewardVideo = document.getElementById('reward-video');
 const nextWordBtn = document.getElementById('next-word-btn');
+const retryBtn = document.getElementById('retry-btn');
 const learnedCountElement = document.getElementById('learned-count');
 const accuracyElement = document.getElementById('accuracy');
+const streakElement = document.getElementById('streak');
+const progressFill = document.getElementById('progress-fill');
+const currentNumElement = document.getElementById('current-num');
+const totalNumElement = document.getElementById('total-num');
+const correctAnswerElement = document.getElementById('correct-answer');
 
-// 初始化游戏
+function shuffleArray(array) {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
+}
+
 function initGame() {
+    shuffledWords = shuffleArray(words);
+    totalNumElement.textContent = shuffledWords.length;
     loadNewWord();
     updateStats();
 }
 
-// 加载新单词
+function generateOptions(correctWord) {
+    const options = [correctWord.chinese];
+    const otherWords = words.filter(w => w.chinese !== correctWord.chinese);
+    const shuffledOthers = shuffleArray(otherWords);
+    
+    for (let i = 0; i < 3 && i < shuffledOthers.length; i++) {
+        options.push(shuffledOthers[i].chinese);
+    }
+    
+    return shuffleArray(options);
+}
+
 function loadNewWord() {
-    if (currentWordIndex >= words.length) {
+    if (currentWordIndex >= shuffledWords.length) {
+        shuffledWords = shuffleArray(words);
         currentWordIndex = 0;
     }
     
-    currentWordElement.textContent = words[currentWordIndex].english;
-    answerInput.value = '';
-    answerInput.focus();
-    feedbackElement.style.display = 'none';
-    feedbackElement.className = 'feedback';
-    videoContainer.style.display = 'none';
+    const currentWord = shuffledWords[currentWordIndex];
+    currentWordElement.textContent = currentWord.english;
     
-    submitBtn.disabled = false;
-    answerInput.disabled = false;
+    const options = generateOptions(currentWord);
+    correctOptionIndex = options.indexOf(currentWord.chinese);
+    
+    optionBtns.forEach((btn, index) => {
+        btn.textContent = options[index];
+        btn.className = 'option-btn';
+        btn.disabled = false;
+    });
+    
+    isAnswered = false;
+    feedbackElement.style.display = 'none';
+    resultContainer.style.display = 'none';
+    correctResult.style.display = 'none';
+    wrongResult.style.display = 'none';
+    
+    updateProgress();
 }
 
-// 检查答案
-function checkAnswer() {
-    const userAnswer = answerInput.value.trim();
-    const correctAnswer = words[currentWordIndex].chinese;
-    
-    if (!userAnswer) {
-        showFeedback('请输入答案！', 'wrong');
-        return;
-    }
+function selectOption(selectedIndex) {
+    if (isAnswered) return;
+    isAnswered = true;
     
     totalAttempts++;
     
-    if (userAnswer === correctAnswer) {
+    optionBtns.forEach(btn => btn.disabled = true);
+    
+    const currentWord = shuffledWords[currentWordIndex];
+    const isCorrect = selectedIndex === correctOptionIndex;
+    
+    if (isCorrect) {
         correctCount++;
         learnedCount++;
-        showFeedback('✓ 正确！太棒了！', 'correct');
-        showRewardVideo();
+        streak++;
+        if (streak > maxStreak) maxStreak = streak;
+        
+        optionBtns[selectedIndex].classList.add('correct');
+        showCorrectResult();
     } else {
-        showFeedback(`✗ 错误！正确答案是：${correctAnswer}`, 'wrong');
-        setTimeout(() => {
-            loadNewWord();
-        }, 2000);
+        streak = 0;
+        optionBtns[selectedIndex].classList.add('wrong');
+        optionBtns[correctOptionIndex].classList.add('correct');
+        showWrongResult(currentWord.chinese);
     }
     
     updateStats();
 }
 
-// 显示反馈信息
-function showFeedback(message, type) {
-    feedbackElement.textContent = message;
-    feedbackElement.className = `feedback ${type}`;
-    feedbackElement.style.display = 'block';
-}
-
-// 显示奖励视频
-function showRewardVideo() {
-    videoContainer.style.display = 'block';
+function showCorrectResult() {
+    resultContainer.style.display = 'block';
+    correctResult.style.display = 'block';
+    wrongResult.style.display = 'none';
     rewardVideo.currentTime = 0;
     rewardVideo.play();
-    
-    submitBtn.disabled = true;
-    answerInput.disabled = true;
 }
 
-// 下一个单词
+function showWrongResult(correctAnswer) {
+    resultContainer.style.display = 'block';
+    correctResult.style.display = 'none';
+    wrongResult.style.display = 'block';
+    correctAnswerElement.textContent = correctAnswer;
+    rewardVideo.pause();
+}
+
 function nextWord() {
     currentWordIndex++;
     rewardVideo.pause();
     loadNewWord();
 }
 
-// 更新统计信息
 function updateStats() {
     learnedCountElement.textContent = learnedCount;
     const accuracy = totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 0;
-    accuracyElement.textContent = accuracy;
+    accuracyElement.textContent = accuracy + '%';
+    streakElement.textContent = streak;
 }
 
-// 事件监听
-submitBtn.addEventListener('click', checkAnswer);
+function updateProgress() {
+    currentNumElement.textContent = currentWordIndex + 1;
+    const progress = ((currentWordIndex + 1) / shuffledWords.length) * 100;
+    progressFill.style.width = progress + '%';
+}
 
-answerInput.addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') {
-        checkAnswer();
-    }
+optionBtns.forEach((btn, index) => {
+    btn.addEventListener('click', () => selectOption(index));
 });
 
 nextWordBtn.addEventListener('click', nextWord);
+retryBtn.addEventListener('click', nextWord);
 
-// 启动游戏
+document.addEventListener('keydown', (e) => {
+    if (isAnswered) return;
+    
+    const keyMap = {
+        '1': 0, '2': 1, '3': 2, '4': 3,
+        'a': 0, 'b': 1, 'c': 2, 'd': 3,
+        'A': 0, 'B': 1, 'C': 2, 'D': 3
+    };
+    
+    if (keyMap.hasOwnProperty(e.key)) {
+        selectOption(keyMap[e.key]);
+    }
+});
+
 initGame();

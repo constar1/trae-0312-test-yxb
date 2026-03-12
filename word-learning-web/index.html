@@ -3,37 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>单词学习</title>
+    <title>单词学习 - 单词斩风格</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
-        <h1>单词学习</h1>
+        <h1>📚 单词学习</h1>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-text">第 <span id="current-num">1</span> / <span id="total-num">10</span> 题</p>
         
         <div class="word-display">
-            <p class="label">请翻译这个单词：</p>
+            <p class="label">请选择正确的中文释义：</p>
             <p id="current-word" class="word">apple</p>
         </div>
         
-        <div class="input-area">
-            <input type="text" id="answer-input" placeholder="请输入中文意思" autocomplete="off">
-            <button id="submit-btn">提交答案</button>
+        <div class="options-container" id="options-container">
+            <button class="option-btn" data-index="0"></button>
+            <button class="option-btn" data-index="1"></button>
+            <button class="option-btn" data-index="2"></button>
+            <button class="option-btn" data-index="3"></button>
         </div>
         
         <div id="feedback" class="feedback"></div>
         
-        <div id="video-container" class="video-container" style="display: none;">
-            <p class="reward-title">🎉 恭喜答对！观看奖励视频</p>
-            <video id="reward-video" controls>
-                <source src="reward.mp4" type="video/mp4">
-                您的浏览器不支持视频播放
-            </video>
-            <button id="next-word-btn" class="next-btn">继续学习</button>
+        <div id="result-container" class="result-container" style="display: none;">
+            <div id="correct-result" class="result-content correct-result" style="display: none;">
+                <div class="result-icon">🎉</div>
+                <h2>恭喜答对！</h2>
+                <p class="reward-title">观看奖励视频</p>
+                <video id="reward-video" controls>
+                    <source src="reward.mp4" type="video/mp4">
+                    您的浏览器不支持视频播放
+                </video>
+                <button id="next-word-btn" class="next-btn">继续学习 →</button>
+            </div>
+            
+            <div id="wrong-result" class="result-content wrong-result" style="display: none;">
+                <div class="result-icon">❌</div>
+                <h2>答错了</h2>
+                <div class="error-image-container">
+                    <img id="error-image" src="error.svg" alt="错误提示" class="error-image">
+                    <p class="error-text">正确答案是：<span id="correct-answer"></span></p>
+                </div>
+                <button id="retry-btn" class="retry-btn">继续学习 →</button>
+            </div>
         </div>
         
         <div class="stats">
-            <p>已学习: <span id="learned-count">0</span> 个单词</p>
-            <p>正确率: <span id="accuracy">0</span>%</p>
+            <div class="stat-item">
+                <span class="stat-label">已学习</span>
+                <span class="stat-value" id="learned-count">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">正确率</span>
+                <span class="stat-value" id="accuracy">0%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">连对</span>
+                <span class="stat-value" id="streak">0</span>
+            </div>
         </div>
     </div>
     
