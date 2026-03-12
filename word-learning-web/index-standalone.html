@@ -300,7 +300,7 @@
             color: #667eea;
         }
 
-        .video-placeholder {
+        .video-loading {
             width: 100%;
             height: 120px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -313,14 +313,33 @@
             margin-bottom: 12px;
         }
 
-        .video-placeholder .play-icon {
-            font-size: 40px;
+        .video-loading .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
             margin-bottom: 8px;
         }
 
-        .video-placeholder p {
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .video-loading p {
             font-size: 12px;
             opacity: 0.8;
+        }
+
+        .video-error-msg {
+            color: #dc3545;
+            padding: 15px;
+            background: #f8d7da;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: 14px;
         }
 
         @media (max-width: 380px) {
@@ -385,12 +404,14 @@
             <div id="correct-result" class="result-content correct-result" style="display: none;">
                 <div class="result-icon">🎉</div>
                 <h2>恭喜答对！</h2>
-                <p class="reward-title">太棒了，继续保持！</p>
+                <p class="reward-title">观看奖励视频</p>
                 <div id="video-wrapper">
-                    <div class="video-placeholder" id="video-placeholder">
-                        <div class="play-icon">▶️</div>
-                        <p>视频奖励（需部署后播放）</p>
+                    <div class="video-loading" id="video-loading">
+                        <div class="spinner"></div>
+                        <p>视频加载中...</p>
                     </div>
+                    <video id="reward-video" controls preload="auto" style="display: none;" playsinline webkit-playsinline>
+                    </video>
                 </div>
                 <button id="next-word-btn" class="next-btn">继续学习 →</button>
             </div>
@@ -423,6 +444,14 @@
     </div>
     
     <script>
+        const CONFIG = {
+            VIDEO_URLS: [
+                'https://gitee.com/mayyuttt_2289/trae-test-0312/raw/master/word-learning-web/reward.mp4',
+                'https://raw.githubusercontent.com/mayyuttt_2289/trae-test-0312/master/word-learning-web/reward.mp4'
+            ],
+            VIDEO_FALLBACK_ENABLED: true
+        };
+
         const words = [
             { english: 'apple', chinese: '苹果' },
             { english: 'banana', chinese: '香蕉' },
@@ -455,6 +484,8 @@
         let shuffledWords = [];
         let correctOptionIndex = 0;
         let isAnswered = false;
+        let videoLoaded = false;
+        let currentVideoIndex = 0;
 
         const currentWordElement = document.getElementById('current-word');
         const optionBtns = document.querySelectorAll('.option-btn');
@@ -462,6 +493,9 @@
         const resultContainer = document.getElementById('result-container');
         const correctResult = document.getElementById('correct-result');
         const wrongResult = document.getElementById('wrong-result');
+        const rewardVideo = document.getElementById('reward-video');
+        const videoLoading = document.getElementById('video-loading');
+        const videoWrapper = document.getElementById('video-wrapper');
         const nextWordBtn = document.getElementById('next-word-btn');
         const retryBtn = document.getElementById('retry-btn');
         const learnedCountElement = document.getElementById('learned-count');
@@ -471,6 +505,64 @@
         const currentNumElement = document.getElementById('current-num');
         const totalNumElement = document.getElementById('total-num');
         const correctAnswerElement = document.getElementById('correct-answer');
+
+        function initVideo() {
+            rewardVideo.addEventListener('loadeddata', () => {
+                videoLoaded = true;
+                videoLoading.style.display = 'none';
+                rewardVideo.style.display = 'block';
+                console.log('视频加载成功');
+            });
+
+            rewardVideo.addEventListener('canplay', () => {
+                videoLoaded = true;
+                videoLoading.style.display = 'none';
+                rewardVideo.style.display = 'block';
+            });
+
+            rewardVideo.addEventListener('error', (e) => {
+                console.error('视频加载失败:', e);
+                tryNextVideoUrl();
+            });
+
+            rewardVideo.addEventListener('stalled', () => {
+                console.log('视频加载停滞');
+            });
+
+            loadVideoUrl(currentVideoIndex);
+        }
+
+        function loadVideoUrl(index) {
+            if (index >= CONFIG.VIDEO_URLS.length) {
+                showVideoError();
+                return;
+            }
+            
+            videoLoaded = false;
+            videoLoading.style.display = 'flex';
+            rewardVideo.style.display = 'none';
+            rewardVideo.src = CONFIG.VIDEO_URLS[index];
+            rewardVideo.load();
+        }
+
+        function tryNextVideoUrl() {
+            currentVideoIndex++;
+            if (currentVideoIndex < CONFIG.VIDEO_URLS.length) {
+                console.log('尝试备用视频地址:', CONFIG.VIDEO_URLS[currentVideoIndex]);
+                loadVideoUrl(currentVideoIndex);
+            } else {
+                showVideoError();
+            }
+        }
+
+        function showVideoError() {
+            videoWrapper.innerHTML = `
+                <div class="video-error-msg">
+                    <p>⚠️ 视频加载失败</p>
+                    <p style="font-size: 12px; margin-top: 5px;">请检查网络连接或联系管理员</p>
+                </div>
+            `;
+        }
 
         function shuffleArray(array) {
             const newArray = [...array];
@@ -484,6 +576,7 @@
         function initGame() {
             shuffledWords = shuffleArray(words);
             totalNumElement.textContent = shuffledWords.length;
+            initVideo();
             loadNewWord();
             updateStats();
         }
@@ -560,6 +653,13 @@
             resultContainer.style.display = 'block';
             correctResult.style.display = 'block';
             wrongResult.style.display = 'none';
+            
+            if (rewardVideo && videoLoaded) {
+                rewardVideo.currentTime = 0;
+                rewardVideo.play().catch(e => {
+                    console.log('视频自动播放被阻止:', e);
+                });
+            }
         }
 
         function showWrongResult(correctAnswer) {
@@ -571,6 +671,9 @@
 
         function nextWord() {
             currentWordIndex++;
+            if (rewardVideo) {
+                rewardVideo.pause();
+            }
             loadNewWord();
         }
 
@@ -589,10 +692,6 @@
 
         optionBtns.forEach((btn, index) => {
             btn.addEventListener('click', () => selectOption(index));
-            btn.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                selectOption(index);
-            });
         });
 
         nextWordBtn.addEventListener('click', nextWord);
@@ -611,12 +710,6 @@
                 selectOption(keyMap[e.key]);
             }
         });
-
-        document.addEventListener('touchmove', function(e) {
-            if (e.scale !== 1) {
-                e.preventDefault();
-            }
-        }, { passive: false });
 
         initGame();
     </script>
