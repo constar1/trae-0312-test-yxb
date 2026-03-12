@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>单词学习</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>单词学习</h1>
+        
+        <div class="word-display">
+            <p class="label">请翻译这个单词：</p>
+            <p id="current-word" class="word">apple</p>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" id="answer-input" placeholder="请输入中文意思" autocomplete="off">
+            <button id="submit-btn">提交答案</button>
+        </div>
+        
+        <div id="feedback" class="feedback"></div>
+        
+        <div id="video-container" class="video-container" style="display: none;">
+            <p class="reward-title">🎉 恭喜答对！观看奖励视频</p>
+            <video id="reward-video" controls>
+                <source src="reward.mp4" type="video/mp4">
+                您的浏览器不支持视频播放
+            </video>
+            <button id="next-word-btn" class="next-btn">继续学习</button>
+        </div>
+        
+        <div class="stats">
+            <p>已学习: <span id="learned-count">0</span> 个单词</p>
+            <p>正确率: <span id="accuracy">0</span>%</p>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
