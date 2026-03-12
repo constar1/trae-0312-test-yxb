@@ -1,0 +1,38 @@
+# 视频播放问题解决方案
+
+## 问题原因
+
+Gitee 的 `raw.githubusercontent.com` 方式返回的 Content-Type 是 `text/plain` 而不是 `video/mp4`，导致浏览器无法识别视频格式。
+
+## 解决方案：使用 Gitee Pages
+
+Gitee Pages 是 Gitee 提供的免费静态网站托管服务，会正确返回视频 MIME 类型。
+
+### 步骤一：创建 gitee.yml 配置文件
+
+在仓库根目录创建 `.gitee/workflows/deploy.yml`：
+<minimax:tool_call>
+<invoke name="Write">
+<parameter name="content">name: Gitee Pages
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Pages
+        uses: actions/configure-pages@v3
+        
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v2
+        with:
+          path: '.'
+
+      - name: Deploy to Gitee Pages
+        uses: actions/deploy-pages@v2
