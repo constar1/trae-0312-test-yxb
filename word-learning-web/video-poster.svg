@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <rect width="400" height="225" fill="url(#bgGrad)"/>
+  
+  <circle cx="200" cy="112" r="40" fill="rgba(255,255,255,0.3)"/>
+  
+  <polygon points="190,92 190,132 220,112" fill="white"/>
+  
+  <text x="200" y="200" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="14" opacity="0.8">点击播放奖励视频</text>
+</svg>

@@ -30,6 +30,7 @@ let maxStreak = 0;
 let shuffledWords = [];
 let correctOptionIndex = 0;
 let isAnswered = false;
+let videoLoaded = false;
 
 const currentWordElement = document.getElementById('current-word');
 const optionsContainer = document.getElementById('options-container');
@@ -49,6 +50,36 @@ const currentNumElement = document.getElementById('current-num');
 const totalNumElement = document.getElementById('total-num');
 const correctAnswerElement = document.getElementById('correct-answer');
 
+function initVideo() {
+    if (rewardVideo) {
+        rewardVideo.addEventListener('loadeddata', () => {
+            videoLoaded = true;
+            console.log('视频资源加载成功');
+        });
+        
+        rewardVideo.addEventListener('error', (e) => {
+            console.error('视频加载失败:', e);
+            showVideoError();
+        });
+        
+        rewardVideo.addEventListener('canplay', () => {
+            videoLoaded = true;
+        });
+    }
+}
+
+function showVideoError() {
+    const videoWrapper = document.getElementById('video-wrapper');
+    if (videoWrapper) {
+        videoWrapper.innerHTML = `
+            <div class="video-error" style="padding: 30px; background: #f8d7da; border-radius: 10px; color: #721c24;">
+                <p style="margin-bottom: 10px;">⚠️ 视频加载失败</p>
+                <p style="font-size: 14px;">请检查视频文件是否存在，或刷新页面重试</p>
+            </div>
+        `;
+    }
+}
+
 function shuffleArray(array) {
     const newArray = [...array];
     for (let i = newArray.length - 1; i > 0; i--) {
@@ -61,6 +92,7 @@ function shuffleArray(array) {
 function initGame() {
     shuffledWords = shuffleArray(words);
     totalNumElement.textContent = shuffledWords.length;
+    initVideo();
     loadNewWord();
     updateStats();
 }
@@ -137,8 +169,20 @@ function showCorrectResult() {
     resultContainer.style.display = 'block';
     correctResult.style.display = 'block';
     wrongResult.style.display = 'none';
-    rewardVideo.currentTime = 0;
-    rewardVideo.play();
+    
+    if (rewardVideo && videoLoaded) {
+        rewardVideo.currentTime = 0;
+        rewardVideo.play().catch(e => {
+            console.log('视频自动播放被阻止，需要用户交互:', e);
+        });
+    } else if (rewardVideo) {
+        rewardVideo.load();
+        rewardVideo.addEventListener('canplay', () => {
+            rewardVideo.play().catch(e => {
+                console.log('视频播放失败:', e);
+            });
+        }, { once: true });
+    }
 }
 
 function showWrongResult(correctAnswer) {
@@ -146,12 +190,17 @@ function showWrongResult(correctAnswer) {
     correctResult.style.display = 'none';
     wrongResult.style.display = 'block';
     correctAnswerElement.textContent = correctAnswer;
-    rewardVideo.pause();
+    
+    if (rewardVideo) {
+        rewardVideo.pause();
+    }
 }
 
 function nextWord() {
     currentWordIndex++;
-    rewardVideo.pause();
+    if (rewardVideo) {
+        rewardVideo.pause();
+    }
     loadNewWord();
 }
 
@@ -188,5 +237,11 @@ document.addEventListener('keydown', (e) => {
         selectOption(keyMap[e.key]);
     }
 });
+
+window.addEventListener('error', (e) => {
+    if (e.target && (e.target.tagName === 'VIDEO' || e.target.tagName === 'IMG')) {
+        console.error('资源加载失败:', e.target.src);
+    }
+}, true);
 
 initGame();

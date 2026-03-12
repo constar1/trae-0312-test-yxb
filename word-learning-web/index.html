@@ -3,8 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="单词学习应用 - 单词斩风格四选一选择题">
     <title>单词学习 - 单词斩风格</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="./style.css">
+    <style>
+        .loading-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #666;
+        }
+        .loading-placeholder .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .video-error {
+            color: #dc3545;
+            padding: 20px;
+            text-align: center;
+        }
+    </style>
 </head>
 <body>
     <div class="container">
@@ -34,10 +63,13 @@
                 <div class="result-icon">🎉</div>
                 <h2>恭喜答对！</h2>
                 <p class="reward-title">观看奖励视频</p>
-                <video id="reward-video" controls>
-                    <source src="reward.mp4" type="video/mp4">
-                    您的浏览器不支持视频播放
-                </video>
+                <div id="video-wrapper">
+                    <video id="reward-video" controls preload="metadata" poster="./video-poster.svg">
+                        <source src="./reward.mp4" type="video/mp4">
+                        <source src="./reward.webm" type="video/webm">
+                        <p class="video-error">您的浏览器不支持视频播放，请使用现代浏览器（Chrome、Firefox、Edge等）访问</p>
+                    </video>
+                </div>
                 <button id="next-word-btn" class="next-btn">继续学习 →</button>
             </div>
             
@@ -45,7 +77,8 @@
                 <div class="result-icon">❌</div>
                 <h2>答错了</h2>
                 <div class="error-image-container">
-                    <img id="error-image" src="error.svg" alt="错误提示" class="error-image">
+                    <img id="error-image" src="./error.svg" alt="错误提示" class="error-image" 
+                         onerror="this.onerror=null; this.src='./error.png'; this.alt='错误提示图片加载失败';">
                     <p class="error-text">正确答案是：<span id="correct-answer"></span></p>
                 </div>
                 <button id="retry-btn" class="retry-btn">继续学习 →</button>
@@ -68,6 +101,6 @@
         </div>
     </div>
     
-    <script src="app.js"></script>
+    <script src="./app.js"></script>
 </body>
 </html>

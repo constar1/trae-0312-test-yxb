@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="description" content="单词学习应用 - 单词斩风格四选一选择题">
+    <title>单词学习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            padding-top: env(safe-area-inset-top, 15px);
+            padding-bottom: env(safe-area-inset-bottom, 15px);
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 25px 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: clamp(20px, 5vw, 28px);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .word-display {
+            margin-bottom: 20px;
+        }
+
+        .label {
+            color: #666;
+            font-size: clamp(14px, 3.5vw, 16px);
+            margin-bottom: 8px;
+        }
+
+        .word {
+            font-size: clamp(32px, 10vw, 48px);
+            font-weight: bold;
+            color: #667eea;
+            margin: 15px 0;
+            text-shadow: 2px 2px 4px rgba(102, 126, 234, 0.2);
+        }
+
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .option-btn {
+            padding: 18px 12px;
+            font-size: clamp(16px, 4vw, 18px);
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .option-btn:active:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: scale(0.98);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .option-btn.correct {
+            background: #28a745 !important;
+            color: white !important;
+            border-color: #28a745 !important;
+            animation: correctPulse 0.5s ease;
+        }
+
+        .option-btn.wrong {
+            background: #dc3545 !important;
+            color: white !important;
+            border-color: #dc3545 !important;
+            animation: wrongShake 0.5s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        .feedback {
+            margin: 15px 0;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 16px;
+            display: none;
+        }
+
+        .result-container {
+            margin-top: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-content {
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .correct-result {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        }
+
+        .wrong-result {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+        }
+
+        .result-icon {
+            font-size: clamp(40px, 12vw, 60px);
+            margin-bottom: 8px;
+        }
+
+        .result-content h2 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: clamp(18px, 5vw, 24px);
+        }
+
+        .reward-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        #reward-video {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            max-height: 180px;
+            background: #000;
+        }
+
+        .error-image-container {
+            margin: 12px 0;
+        }
+
+        .error-image {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .error-image::after {
+            content: '✗';
+            font-size: 60px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .error-text {
+            color: #721c24;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .error-text span {
+            color: #155724;
+            font-size: 18px;
+        }
+
+        .next-btn, .retry-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+            touch-action: manipulation;
+        }
+
+        .next-btn {
+            background: #28a745;
+            color: white;
+        }
+
+        .next-btn:active {
+            background: #218838;
+            transform: scale(0.98);
+        }
+
+        .retry-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .retry-btn:active {
+            background: #c82333;
+            transform: scale(0.98);
+        }
+
+        .stats {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #eee;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            display: block;
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: clamp(18px, 5vw, 24px);
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .video-placeholder {
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .video-placeholder .play-icon {
+            font-size: 40px;
+            margin-bottom: 8px;
+        }
+
+        .video-placeholder p {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 380px) {
+            .container {
+                padding: 20px 15px;
+            }
+            
+            .options-container {
+                gap: 10px;
+            }
+            
+            .option-btn {
+                padding: 15px 10px;
+            }
+            
+            .stats {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .stat-item {
+                flex: 1;
+                min-width: 70px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .option-btn:hover:not(:disabled) {
+                background: #667eea;
+                color: white;
+                border-color: #667eea;
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 单词学习</h1>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-text">第 <span id="current-num">1</span> / <span id="total-num">10</span> 题</p>
+        
+        <div class="word-display">
+            <p class="label">请选择正确的中文释义：</p>
+            <p id="current-word" class="word">apple</p>
+        </div>
+        
+        <div class="options-container" id="options-container">
+            <button class="option-btn" data-index="0"></button>
+            <button class="option-btn" data-index="1"></button>
+            <button class="option-btn" data-index="2"></button>
+            <button class="option-btn" data-index="3"></button>
+        </div>
+        
+        <div id="feedback" class="feedback"></div>
+        
+        <div id="result-container" class="result-container" style="display: none;">
+            <div id="correct-result" class="result-content correct-result" style="display: none;">
+                <div class="result-icon">🎉</div>
+                <h2>恭喜答对！</h2>
+                <p class="reward-title">太棒了，继续保持！</p>
+                <div id="video-wrapper">
+                    <div class="video-placeholder" id="video-placeholder">
+                        <div class="play-icon">▶️</div>
+                        <p>视频奖励（需部署后播放）</p>
+                    </div>
+                </div>
+                <button id="next-word-btn" class="next-btn">继续学习 →</button>
+            </div>
+            
+            <div id="wrong-result" class="result-content wrong-result" style="display: none;">
+                <div class="result-icon">❌</div>
+                <h2>答错了</h2>
+                <div class="error-image-container">
+                    <div class="error-image"></div>
+                    <p class="error-text">正确答案是：<span id="correct-answer"></span></p>
+                </div>
+                <button id="retry-btn" class="retry-btn">继续学习 →</button>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">已学习</span>
+                <span class="stat-value" id="learned-count">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">正确率</span>
+                <span class="stat-value" id="accuracy">0%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">连对</span>
+                <span class="stat-value" id="streak">0</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const words = [
+            { english: 'apple', chinese: '苹果' },
+            { english: 'banana', chinese: '香蕉' },
+            { english: 'orange', chinese: '橙子' },
+            { english: 'book', chinese: '书' },
+            { english: 'computer', chinese: '电脑' },
+            { english: 'water', chinese: '水' },
+            { english: 'school', chinese: '学校' },
+            { english: 'teacher', chinese: '老师' },
+            { english: 'student', chinese: '学生' },
+            { english: 'food', chinese: '食物' },
+            { english: 'dog', chinese: '狗' },
+            { english: 'cat', chinese: '猫' },
+            { english: 'bird', chinese: '鸟' },
+            { english: 'fish', chinese: '鱼' },
+            { english: 'tree', chinese: '树' },
+            { english: 'flower', chinese: '花' },
+            { english: 'sun', chinese: '太阳' },
+            { english: 'moon', chinese: '月亮' },
+            { english: 'star', chinese: '星星' },
+            { english: 'rain', chinese: '雨' }
+        ];
+
+        let currentWordIndex = 0;
+        let correctCount = 0;
+        let totalAttempts = 0;
+        let learnedCount = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let shuffledWords = [];
+        let correctOptionIndex = 0;
+        let isAnswered = false;
+
+        const currentWordElement = document.getElementById('current-word');
+        const optionBtns = document.querySelectorAll('.option-btn');
+        const feedbackElement = document.getElementById('feedback');
+        const resultContainer = document.getElementById('result-container');
+        const correctResult = document.getElementById('correct-result');
+        const wrongResult = document.getElementById('wrong-result');
+        const nextWordBtn = document.getElementById('next-word-btn');
+        const retryBtn = document.getElementById('retry-btn');
+        const learnedCountElement = document.getElementById('learned-count');
+        const accuracyElement = document.getElementById('accuracy');
+        const streakElement = document.getElementById('streak');
+        const progressFill = document.getElementById('progress-fill');
+        const currentNumElement = document.getElementById('current-num');
+        const totalNumElement = document.getElementById('total-num');
+        const correctAnswerElement = document.getElementById('correct-answer');
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function initGame() {
+            shuffledWords = shuffleArray(words);
+            totalNumElement.textContent = shuffledWords.length;
+            loadNewWord();
+            updateStats();
+        }
+
+        function generateOptions(correctWord) {
+            const options = [correctWord.chinese];
+            const otherWords = words.filter(w => w.chinese !== correctWord.chinese);
+            const shuffledOthers = shuffleArray(otherWords);
+            
+            for (let i = 0; i < 3 && i < shuffledOthers.length; i++) {
+                options.push(shuffledOthers[i].chinese);
+            }
+            
+            return shuffleArray(options);
+        }
+
+        function loadNewWord() {
+            if (currentWordIndex >= shuffledWords.length) {
+                shuffledWords = shuffleArray(words);
+                currentWordIndex = 0;
+            }
+            
+            const currentWord = shuffledWords[currentWordIndex];
+            currentWordElement.textContent = currentWord.english;
+            
+            const options = generateOptions(currentWord);
+            correctOptionIndex = options.indexOf(currentWord.chinese);
+            
+            optionBtns.forEach((btn, index) => {
+                btn.textContent = options[index];
+                btn.className = 'option-btn';
+                btn.disabled = false;
+            });
+            
+            isAnswered = false;
+            feedbackElement.style.display = 'none';
+            resultContainer.style.display = 'none';
+            correctResult.style.display = 'none';
+            wrongResult.style.display = 'none';
+            
+            updateProgress();
+        }
+
+        function selectOption(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+            
+            totalAttempts++;
+            
+            optionBtns.forEach(btn => btn.disabled = true);
+            
+            const currentWord = shuffledWords[currentWordIndex];
+            const isCorrect = selectedIndex === correctOptionIndex;
+            
+            if (isCorrect) {
+                correctCount++;
+                learnedCount++;
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                
+                optionBtns[selectedIndex].classList.add('correct');
+                showCorrectResult();
+            } else {
+                streak = 0;
+                optionBtns[selectedIndex].classList.add('wrong');
+                optionBtns[correctOptionIndex].classList.add('correct');
+                showWrongResult(currentWord.chinese);
+            }
+            
+            updateStats();
+        }
+
+        function showCorrectResult() {
+            resultContainer.style.display = 'block';
+            correctResult.style.display = 'block';
+            wrongResult.style.display = 'none';
+        }
+
+        function showWrongResult(correctAnswer) {
+            resultContainer.style.display = 'block';
+            correctResult.style.display = 'none';
+            wrongResult.style.display = 'block';
+            correctAnswerElement.textContent = correctAnswer;
+        }
+
+        function nextWord() {
+            currentWordIndex++;
+            loadNewWord();
+        }
+
+        function updateStats() {
+            learnedCountElement.textContent = learnedCount;
+            const accuracy = totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 0;
+            accuracyElement.textContent = accuracy + '%';
+            streakElement.textContent = streak;
+        }
+
+        function updateProgress() {
+            currentNumElement.textContent = currentWordIndex + 1;
+            const progress = ((currentWordIndex + 1) / shuffledWords.length) * 100;
+            progressFill.style.width = progress + '%';
+        }
+
+        optionBtns.forEach((btn, index) => {
+            btn.addEventListener('click', () => selectOption(index));
+            btn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                selectOption(index);
+            });
+        });
+
+        nextWordBtn.addEventListener('click', nextWord);
+        retryBtn.addEventListener('click', nextWord);
+
+        document.addEventListener('keydown', (e) => {
+            if (isAnswered) return;
+            
+            const keyMap = {
+                '1': 0, '2': 1, '3': 2, '4': 3,
+                'a': 0, 'b': 1, 'c': 2, 'd': 3,
+                'A': 0, 'B': 1, 'C': 2, 'D': 3
+            };
+            
+            if (keyMap.hasOwnProperty(e.key)) {
+                selectOption(keyMap[e.key]);
+            }
+        });
+
+        document.addEventListener('touchmove', function(e) {
+            if (e.scale !== 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        initGame();
+    </script>
+</body>
+</html>
